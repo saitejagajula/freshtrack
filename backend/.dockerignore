@@ -1,0 +1,22 @@
+# Virtual environment — Railway installs packages itself from requirements.txt
+.venv/
+venv/
+env/
+
+# Python cache — not needed in production
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment file — secrets are set directly in Railway dashboard
+.env
+
+# Test files
+test.py
+bill.jpg
+
+# Git
+.git
+.gitignore
