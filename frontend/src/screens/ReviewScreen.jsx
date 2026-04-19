@@ -167,7 +167,7 @@ function ReviewItemCard({ item, purchaseDate, isLast, onUpdateDays, onSetExpiryD
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {/* shelf days stepper */}
-          <button onClick={() => onUpdateDays(-1)} style={{ width: 28, height: 28, borderRadius: 8, border: `1px solid ${FT.ink12}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: FT.primaryInk, fontSize: 16, fontWeight: 600 }}>−</button>
+          <button onClick={() => onUpdateDays(-1)} disabled={item.shelf_days <= 1} style={{ width: 28, height: 28, borderRadius: 8, border: `1px solid ${FT.ink12}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: item.shelf_days <= 1 ? 'default' : 'pointer', color: item.shelf_days <= 1 ? FT.ink30 : FT.primaryInk, fontSize: 16, fontWeight: 600 }}>−</button>
           <span style={{ fontFamily: FT.display, fontSize: 20, fontWeight: 500, color: FT.primaryInk, minWidth: 24, textAlign: 'center' }}>{item.shelf_days}</span>
           <button onClick={() => onUpdateDays(1)} style={{ width: 28, height: 28, borderRadius: 8, border: `1px solid ${FT.ink12}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: FT.primaryInk, fontSize: 16, fontWeight: 600 }}>+</button>
           <button onClick={onRemove} style={{ width: 28, height: 28, borderRadius: 8, border: `1px solid ${FT.ink12}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
