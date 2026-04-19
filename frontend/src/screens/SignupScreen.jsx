@@ -1,16 +1,7 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Check, X, Leaf } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-
-function PasswordRule({ met, text }) {
-  return (
-    <div className={`flex items-center gap-1.5 text-xs ${met ? 'text-[#c8f53c]' : 'text-white/30'}`}>
-      {met ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
-      {text}
-    </div>
-  );
-}
+import { FT, Icon, Logo } from '../ds.jsx';
 
 export default function SignupScreen() {
   const navigate = useNavigate();
@@ -20,7 +11,6 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -35,7 +25,6 @@ export default function SignupScreen() {
   const validate = () => {
     if (!fullName.trim()) return 'Full name is required';
     if (!email.trim()) return 'Email is required';
-    if (!/\S+@\S+\.\S+/.test(email)) return 'Enter a valid email';
     if (!rules.length) return 'Password must be at least 8 characters';
     if (!rules.upper) return 'Password needs at least one uppercase letter';
     if (!rules.number) return 'Password needs at least one number';
@@ -47,152 +36,102 @@ export default function SignupScreen() {
     e.preventDefault();
     const err = validate();
     if (err) { setError(err); return; }
-    setError('');
-    setLoading(true);
-    try {
-      await signUp(email.trim(), password, fullName.trim());
-      setSuccess(true);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    setError(''); setLoading(true);
+    try { await signUp(email.trim(), password, fullName.trim()); setSuccess(true); }
+    catch (err) { setError(err.message); }
+    finally { setLoading(false); }
   };
 
   const handleGoogle = async () => {
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      setError(err.message);
-    }
+    try { await signInWithGoogle(); } catch (err) { setError(err.message); }
   };
+
+  const field = { height: 54, borderRadius: 14, background: FT.paper, border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', fontFamily: FT.sans, fontSize: 15 };
+  const inputStyle = { flex: 1, background: 'none', border: 'none', outline: 'none', fontFamily: FT.sans, fontSize: 15, color: FT.ink };
 
   if (success) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center px-6 text-center">
-        <div className="w-16 h-16 bg-[#c8f53c]/15 border border-[#c8f53c]/30 rounded-2xl flex items-center justify-center mb-6">
-          <Check className="w-8 h-8 text-[#c8f53c]" strokeWidth={2.5} />
+      <div style={{ minHeight: '100vh', background: FT.cream, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 24px', textAlign: 'center' }}>
+        <div style={{ width: 64, height: 64, borderRadius: 20, background: 'rgba(62,139,90,0.12)', border: `1px solid ${FT.fresh}40`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+          {Icon.check(FT.fresh, 2.5)}
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">Check your email</h2>
-        <p className="text-sm text-white/40 mb-6 max-w-[280px]">
-          We sent a confirmation link to <span className="text-white">{email}</span>. Click it to activate your account.
-        </p>
-        <button onClick={() => navigate('/login')} className="text-white/60 hover:text-white text-sm font-medium transition-colors">
-          Back to sign in
-        </button>
+        <div style={{ fontFamily: FT.display, fontSize: 28, color: FT.primaryInk, letterSpacing: -0.6, marginBottom: 8 }}>Check your email</div>
+        <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70, maxWidth: 280, marginBottom: 24 }}>
+          We sent a confirmation link to <strong style={{ color: FT.primaryInk }}>{email}</strong>.
+        </div>
+        <button onClick={() => navigate('/login')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: FT.sans, fontSize: 14, color: FT.ink70, fontWeight: 500 }}>Back to sign in</button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col px-6 py-12">
-      <div className="flex items-center justify-center gap-2 mb-12 pt-8">
-        <div className="w-8 h-8 bg-[#c8f53c] rounded-lg flex items-center justify-center shadow-[0_0_12px_rgba(200,245,60,0.3)]">
-          <Leaf className="w-4 h-4 text-black" strokeWidth={2.5} />
+    <div style={{ width: '100%', minHeight: '100vh', background: FT.cream, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '72px 28px 0' }}>
+        <Logo size={44}/>
+        <div style={{ marginTop: 24 }}>
+          <div style={{ fontFamily: FT.display, fontSize: 36, lineHeight: 1, letterSpacing: -1, color: FT.primaryInk, fontWeight: 400 }}>
+            Join <span style={{ fontStyle: 'italic', fontWeight: 300 }}>FreshTrack</span>
+          </div>
+          <div style={{ marginTop: 8, fontFamily: FT.sans, fontSize: 14, color: FT.ink70 }}>Start tracking your groceries today.</div>
         </div>
-        <span className="text-lg font-semibold text-white">FreshTrack</span>
       </div>
 
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white mb-2">Create account</h1>
-        <p className="text-sm text-white/40">Start tracking your groceries</p>
-      </div>
+      <div style={{ padding: '28px 24px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <button onClick={handleGoogle} style={{ height: 54, borderRadius: 14, background: FT.paper, border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontFamily: FT.sans, fontSize: 15, fontWeight: 600, color: FT.primaryInk, cursor: 'pointer' }}>
+          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 01-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.62z" fill="#4285F4"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.92v2.33A9 9 0 009 18z" fill="#34A853"/><path d="M3.96 10.72A5.4 5.4 0 013.68 9c0-.6.1-1.18.28-1.72V4.95H.92A9 9 0 000 9c0 1.45.35 2.82.96 4.05l3-2.33z" fill="#FBBC05"/><path d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.9 11.43 0 9 0A9 9 0 00.92 4.95L3.96 7.28C4.67 5.16 6.66 3.58 9 3.58z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
 
-      {/* Google Sign Up */}
-      <button
-        onClick={handleGoogle}
-        className="w-full py-3.5 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 text-white font-medium text-sm rounded-[14px] transition-all duration-200 flex items-center justify-center gap-3 mb-6"
-      >
-        <svg className="w-5 h-5" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-        </svg>
-        Continue with Google
-      </button>
-
-      <div className="flex items-center gap-4 mb-6">
-        <div className="flex-1 h-px bg-white/10" />
-        <span className="text-xs text-white/30">or</span>
-        <div className="flex-1 h-px bg-white/10" />
-      </div>
-
-      {error && (
-        <div className="mb-4 px-4 py-3 bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-xl backdrop-blur-sm">
-          <p className="text-sm text-[#ef4444]">{error}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 0', color: FT.ink50, fontFamily: FT.sans, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+          <div style={{ flex: 1, height: 1, background: FT.ink12 }}/> or <div style={{ flex: 1, height: 1, background: FT.ink12 }}/>
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="flex-1 flex flex-col">
-        <div className="space-y-4 mb-4">
-          <input
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="Full name"
-            className="w-full px-4 py-3.5 bg-white/5 border border-white/10 backdrop-blur-sm rounded-[14px] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/8 transition-all duration-200"
-          />
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
-            className="w-full px-4 py-3.5 bg-white/5 border border-white/10 backdrop-blur-sm rounded-[14px] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/8 transition-all duration-200"
-          />
-          <div className="relative">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-4 py-3.5 bg-white/5 border border-white/10 backdrop-blur-sm rounded-[14px] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/8 transition-all duration-200 pr-12"
-            />
-            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white transition-colors">
-              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+        {error && <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(232,85,61,0.1)', border: `1px solid rgba(232,85,61,0.25)`, fontFamily: FT.sans, fontSize: 13, color: FT.tomato }}>{error}</div>}
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={field}>
+            {Icon.user(FT.ink50)}
+            <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Full name" style={inputStyle}/>
+          </div>
+          <div style={field}>
+            {Icon.mail(FT.ink50)}
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email address" style={inputStyle}/>
+          </div>
+          <div style={{ ...field, position: 'relative' }}>
+            {Icon.lock(FT.ink50)}
+            <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" style={inputStyle}/>
+            <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', color: FT.ink50 }}>
+              {showPassword ? Icon.eyeOff(FT.ink50) : Icon.eye(FT.ink50)}
             </button>
+          </div>
+          <div style={field}>
+            {Icon.lock(FT.ink50)}
+            <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Confirm password" style={inputStyle}/>
           </div>
 
           {password.length > 0 && (
-            <div className="px-1 grid grid-cols-2 gap-1">
-              <PasswordRule met={rules.length} text="8+ characters" />
-              <PasswordRule met={rules.upper} text="Uppercase letter" />
-              <PasswordRule met={rules.number} text="One number" />
-              <PasswordRule met={rules.match} text="Passwords match" />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, padding: '0 4px' }}>
+              {[['length','8+ characters'],['upper','Uppercase letter'],['number','One number'],['match','Passwords match']].map(([k,t]) => (
+                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: FT.sans, fontSize: 12, color: rules[k] ? FT.fresh : FT.ink50 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: 999, background: rules[k] ? FT.fresh : FT.ink30 }}/>{t}
+                </div>
+              ))}
             </div>
           )}
 
-          <div className="relative">
-            <input
-              type={showConfirmPassword ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm password"
-              className="w-full px-4 py-3.5 bg-white/5 border border-white/10 backdrop-blur-sm rounded-[14px] text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/8 transition-all duration-200 pr-12"
-            />
-            <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white transition-colors">
-              {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-4 bg-[#c8f53c] hover:bg-[#b8e030] disabled:opacity-50 text-black font-black text-base rounded-[14px] transition-all duration-200 shadow-[0_4px_20px_rgba(200,245,60,0.35)] flex items-center justify-center gap-2"
-        >
-          {loading ? <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" /> : 'Create account'}
-        </button>
-      </form>
-
-      <div className="mt-auto pt-6 text-center">
-        <span className="text-sm text-white/30">
-          Already have an account?{' '}
-          <button onClick={() => navigate('/login')} className="text-white hover:text-white/80 font-medium transition-colors">
-            Sign in
+          <button type="submit" disabled={loading} style={{ marginTop: 4, height: 58, borderRadius: 16, background: FT.primaryInk, color: FT.cream, border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: FT.sans, fontSize: 16, fontWeight: 600, boxShadow: '0 10px 24px rgba(10,31,23,0.22)', cursor: 'pointer', opacity: loading ? 0.7 : 1 }}>
+            {loading ? <div style={{ width: 20, height: 20, border: `2px solid ${FT.lime}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }}/> : 'Create account'}
           </button>
-        </span>
+        </form>
       </div>
+
+      <div style={{ flex: 1 }}/>
+      <div style={{ paddingBottom: 42, textAlign: 'center', fontFamily: FT.sans, fontSize: 14, color: FT.ink70 }}>
+        Already have an account?{' '}
+        <button onClick={() => navigate('/login')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: FT.primaryInk, fontWeight: 600, borderBottom: `1.5px solid ${FT.primaryInk}`, paddingBottom: 1, fontFamily: FT.sans, fontSize: 14 }}>Sign in</button>
+      </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

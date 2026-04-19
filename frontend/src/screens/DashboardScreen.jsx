@@ -1,400 +1,173 @@
-import { useState, useEffect } from 'react';
-import { Menu, Leaf, ArrowRight, ChevronRight, Flame } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useItems } from '../hooks/useItems';
-import BottomNav from '../components/BottomNav';
-import MenuScreen from './MenuScreen';
+import { FT, Icon, CatGlyph, TabBar } from '../ds.jsx';
+import RecipeScreen from '../components/RecipeScreen';
+import MenuScreen from '../screens/MenuScreen';
 
-const CATEGORIES = [
-  { key: 'produce', label: 'Produce', emoji: '🥦', image: 'https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=400&q=90', color: '#22c55e' },
-  { key: 'dairy',   label: 'Dairy',   emoji: '🥛', image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=400&q=90', color: '#60a5fa' },
-  { key: 'meat',    label: 'Meat',    emoji: '🥩', image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=90', color: '#f87171' },
-  { key: 'snacks',  label: 'Pantry',  emoji: '🛍️', image: 'https://images.unsplash.com/photo-1534723452862-4c874018d66d?auto=format&fit=crop&w=400&q=90', color: '#fb923c' },
-  { key: 'medicine',label: 'Medicine',emoji: '💊', image: 'https://images.unsplash.com/photo-1550572017-edd951b55104?auto=format&fit=crop&w=400&q=90', color: '#f472b6' },
+const CATS = [
+  { key: 'all',      name: 'All Items',  glyph: () => <span style={{fontSize:24}}>🧺</span>, tint: '#E9EFDA' },
+  { key: 'produce',  name: 'Produce',    glyph: CatGlyph.produce,  tint: '#E9EFDA' },
+  { key: 'dairy',    name: 'Dairy',      glyph: CatGlyph.dairy,    tint: '#F0EADB' },
+  { key: 'meat',     name: 'Meat',       glyph: CatGlyph.meat,     tint: '#F1DCD4' },
+  { key: 'snacks',   name: 'Snacks',     glyph: CatGlyph.snacks,   tint: '#F5E6C4' },
+  { key: 'pantry',   name: 'Pantry',     glyph: CatGlyph.pantry,   tint: '#E4E8D8' },
+  { key: 'medicine', name: 'Medicine',   glyph: CatGlyph.medicine, tint: '#E3DFD0' },
 ];
-
-function getGreeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function toTitleCase(str) {
-  if (!str) return '';
-  return str.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function DaysBadge({ daysLeft, color }) {
-  const label = daysLeft <= 0 ? 'Expired' : daysLeft === 1 ? 'Today' : `${daysLeft}d`;
-  return (
-    <span
-      className="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-      style={{ color, backgroundColor: `${color}20` }}
-    >
-      {label}
-    </span>
-  );
-}
 
 export default function DashboardScreen() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { items, loading } = useItems();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [today, setToday] = useState('');
+  const [showRecipe, setShowRecipe] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
-  useEffect(() => {
-    setToday(
-      new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-    );
-  }, []);
+  const firstName = user?.user_metadata?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
 
-  const stats = {
-    fresh:  items.filter((i) => i.freshness === 'fresh').length,
-    soon:   items.filter((i) => i.freshness === 'soon').length,
-    urgent: items.filter((i) => i.freshness === 'urgent').length,
-    total:  items.length,
+  const urgent  = items.filter(i => i.freshness === 'urgent');
+  const soon    = items.filter(i => i.freshness === 'soon');
+  const fresh   = items.filter(i => i.freshness === 'fresh');
+  const expiringItems = [...urgent, ...soon];
+
+  const heroCount = urgent.length + soon.length || items.length;
+  const heroLabel = urgent.length > 0 ? 'Use today' : soon.length > 0 ? 'Use soon' : 'All fresh';
+  const heroColor = urgent.length > 0 ? FT.tomato : soon.length > 0 ? FT.lime : FT.fresh;
+  const heroText  = urgent.length > 0
+    ? 'expire in the next 24 hours. Check them now.'
+    : soon.length > 0
+    ? 'expire within the next 3 days. A few recipe ideas are waiting.'
+    : 'Nothing expiring soon. Your pantry is in great shape.';
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  const catCount = (key) => {
+    if (key === 'all') return items.length;
+    return items.filter(i => i.category === key || (key === 'medicine' && i.category === 'health')).length;
   };
 
-  const urgentItems = items.filter((i) => i.freshness === 'urgent');
-  const soonItems   = items.filter((i) => i.freshness === 'soon');
-
-  function countByCategory(key) {
-    if (key === 'medicine') return items.filter((i) => i.category === 'medicine' || i.category === 'health').length;
-    if (key === 'snacks')   return items.filter((i) => i.category === 'snacks' || i.category === 'pantry').length;
-    return items.filter((i) => i.category === key).length;
-  }
-
-  const hasUrgent = stats.urgent > 0;
-  const hasSoon   = stats.soon > 0;
-
-  // Pick which items to show in the hero
-  const heroItems  = hasUrgent ? urgentItems : soonItems;
-  const heroColor  = hasUrgent ? '#ef4444' : hasSoon ? '#f59e0b' : '#22c55e';
-  const heroCount  = hasUrgent ? stats.urgent : hasSoon ? stats.soon : stats.fresh;
-  const heroLabel  = hasUrgent ? 'Needs attention' : hasSoon ? 'Use soon' : 'All looking good';
-  const heroSub    = hasUrgent
-    ? `${stats.urgent} item${stats.urgent !== 1 ? 's' : ''} expiring urgently`
-    : hasSoon
-    ? `${stats.soon} item${stats.soon !== 1 ? 's' : ''} expiring soon`
-    : `${stats.fresh} items are fresh`;
-
   return (
-    <div className="min-h-screen bg-[#0a0a0a] pb-36">
-      <MenuScreen isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+    <div style={{ width: '100%', minHeight: '100vh', background: FT.cream, position: 'relative', paddingBottom: 100 }}>
 
-      {/* ── HEADER ─────────────────────────────────────────────── */}
-      <header className="px-5 pt-12 pb-5">
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-[#c8f53c] rounded-[10px] flex items-center justify-center shadow-[0_2px_8px_rgba(200,245,60,0.35)]">
-              <Leaf className="w-[17px] h-[17px] text-black" strokeWidth={2.5} />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/20">
-              {today || '\u00A0'}
-            </span>
+      {/* header */}
+      <div style={{ padding: '62px 24px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontFamily: FT.sans, fontSize: 13, color: FT.ink50, fontWeight: 500, letterSpacing: 0.2 }}>{today}</div>
+          <div style={{ fontFamily: FT.display, fontSize: 30, lineHeight: 1.05, color: FT.primaryInk, fontWeight: 400, letterSpacing: -0.6, marginTop: 2 }}>
+            Morning, <span style={{ fontStyle: 'italic', fontWeight: 300 }}>{firstName}</span>
           </div>
-          <button
-            onClick={() => setIsMenuOpen(true)}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white/30 hover:text-white/60 transition-colors"
-            style={{ background: '#141414', border: '1px solid rgba(255,255,255,0.07)' }}
-          >
-            <Menu className="w-4 h-4" />
-          </button>
         </div>
-        <p className="text-[12px] font-medium text-white/25 mb-0.5">{getGreeting()}</p>
-        <h1
-          className="text-[40px] font-black text-white leading-none"
-          style={{ letterSpacing: '-0.04em' }}
-        >
-          FreshTrack
-        </h1>
-      </header>
+        <button onClick={() => setShowMenu(true)} style={{
+          width: 44, height: 44, borderRadius: 14, background: FT.paper,
+          border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', position: 'relative',
+        }}>
+          {Icon.menu(FT.primaryInk)}
+          {expiringItems.length > 0 && (
+            <div style={{ position: 'absolute', top: 9, right: 10, width: 7, height: 7, borderRadius: 999, background: FT.tomato, border: `1.5px solid ${FT.paper}` }}/>
+          )}
+        </button>
+      </div>
 
-      {items.length > 0 && (
-        <>
-          {/* ── HERO ───────────────────────────────────────────── */}
-          <div className="px-5 mb-3">
-            <button
-              onClick={() => navigate('/category/all')}
-              className="w-full text-left relative rounded-[20px] overflow-hidden group"
-              style={{
-                background: '#111111',
-                border: `1px solid ${heroColor}22`,
-                boxShadow: `0 8px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04)`,
-              }}
-            >
-              {/* ambient glow */}
-              <div
-                className="absolute -top-16 -right-10 w-56 h-56 rounded-full pointer-events-none"
-                style={{ background: `radial-gradient(circle, ${heroColor}18 0%, transparent 65%)` }}
-              />
-              {/* faint left stripe */}
-              <div
-                className="absolute top-0 left-0 w-[3px] h-full rounded-l-[20px]"
-                style={{ background: `linear-gradient(to bottom, ${heroColor}80, ${heroColor}10)` }}
-              />
+      {/* hero card */}
+      <div style={{ padding: '22px 20px 0' }}>
+        <div style={{
+          borderRadius: 26, background: FT.primaryInk, color: FT.cream,
+          padding: '22px 22px 20px', position: 'relative', overflow: 'hidden',
+          boxShadow: '0 12px 28px rgba(10,31,23,0.18)',
+        }}>
+          <div style={{ position: 'absolute', right: -70, top: -60, width: 200, height: 200, borderRadius: 999, background: heroColor, opacity: .12 }}/>
+          <div style={{ position: 'absolute', right: 18, bottom: -40, width: 120, height: 120, borderRadius: 999, background: FT.tomato, opacity: .18 }}/>
 
-              <div className="relative px-5 pt-4 pb-4">
-                {/* top row */}
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <p
-                      className="text-[9px] font-black uppercase tracking-[0.2em] mb-1"
-                      style={{ color: `${heroColor}70` }}
-                    >
-                      {heroLabel}
-                    </p>
-                    <p className="text-[13px] font-semibold text-white/50 leading-snug">{heroSub}</p>
-                  </div>
-                  <div className="text-right shrink-0 ml-4">
-                    <p
-                      className="font-black leading-none"
-                      style={{ fontSize: '72px', letterSpacing: '-0.04em', color: heroColor }}
-                    >
-                      {heroCount}
-                    </p>
-                  </div>
-                </div>
-
-                {/* item rows */}
-                {heroItems.length > 0 && (
-                  <div
-                    className="rounded-xl overflow-hidden mb-3"
-                    style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.05)' }}
-                  >
-                    {heroItems.slice(0, 3).map((item, i) => (
-                      <div
-                        key={item.id}
-                        className="flex items-center justify-between px-3.5 py-2.5"
-                        style={{
-                          borderBottom: i < Math.min(heroItems.length, 3) - 1
-                            ? '1px solid rgba(255,255,255,0.05)'
-                            : undefined,
-                        }}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-[16px] leading-none shrink-0">{item.emoji || '🛒'}</span>
-                          <span className="text-[13px] font-medium text-white/70 truncate">
-                            {toTitleCase(item.name)}
-                          </span>
-                        </div>
-                        <DaysBadge daysLeft={item.days_left} color={heroColor} />
-                      </div>
-                    ))}
-                    {heroItems.length > 3 && (
-                      <div className="px-3.5 py-2 text-[11px] text-white/25 font-medium">
-                        +{heroItems.length - 3} more items
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* CTA row */}
-                <div
-                  className="flex items-center gap-1.5 transition-all group-hover:gap-2.5"
-                  style={{ color: `${heroColor}65` }}
-                >
-                  <span className="text-[10px] font-black uppercase tracking-[0.15em]">View all items</span>
-                  <ArrowRight className="w-3 h-3" />
-                </div>
-              </div>
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: FT.sans, fontSize: 12, fontWeight: 600, color: heroColor, letterSpacing: 0.5, textTransform: 'uppercase' }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: heroColor, boxShadow: `0 0 0 4px ${heroColor}40` }}/>
+            {heroLabel}
+          </div>
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <div style={{ fontFamily: FT.display, fontSize: 66, fontWeight: 400, letterSpacing: -2, lineHeight: 1 }}>{loading ? '—' : heroCount}</div>
+            <div style={{ fontFamily: FT.display, fontSize: 20, fontStyle: 'italic', fontWeight: 300, color: 'rgba(245,241,232,0.8)' }}>items</div>
+          </div>
+          <div style={{ fontFamily: FT.sans, fontSize: 14, lineHeight: 1.45, color: 'rgba(245,241,232,0.75)', maxWidth: 240, marginTop: 6 }}>
+            {loading ? 'Loading your pantry...' : heroText}
           </div>
 
-          {/* ── STATS STRIP ────────────────────────────────────── */}
-          <div className="px-5 mb-5">
-            <div
-              className="flex rounded-2xl overflow-hidden"
-              style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}
-            >
-              {[
-                { label: 'Fresh',   count: stats.fresh,  color: '#22c55e' },
-                { label: 'Soon',    count: stats.soon,   color: '#f59e0b' },
-                { label: 'Urgent',  count: stats.urgent, color: '#ef4444' },
-              ].map((s, i) => (
-                <button
-                  key={s.label}
-                  onClick={() => navigate('/category/all')}
-                  className="flex-1 flex flex-col items-center py-3.5 transition-all hover:bg-white/[0.03] active:bg-white/[0.05]"
-                  style={{
-                    borderLeft: i > 0 ? '1px solid rgba(255,255,255,0.06)' : undefined,
-                  }}
-                >
-                  <p
-                    className="font-black leading-none mb-1"
-                    style={{
-                      fontSize: '28px',
-                      letterSpacing: '-0.03em',
-                      color: s.count > 0 ? s.color : 'rgba(255,255,255,0.1)',
-                    }}
-                  >
-                    {s.count}
-                  </p>
-                  <p
-                    className="text-[9px] font-bold uppercase tracking-[0.15em]"
-                    style={{ color: s.count > 0 ? `${s.color}60` : 'rgba(255,255,255,0.15)' }}
-                  >
-                    {s.label}
-                  </p>
-                </button>
+          {expiringItems.length > 0 && (
+            <div style={{ marginTop: 16, display: 'flex', alignItems: 'center' }}>
+              {expiringItems.slice(0, 4).map((item, i) => (
+                <div key={item.id} style={{
+                  width: 34, height: 34, borderRadius: 999,
+                  background: i % 2 === 0 ? FT.tomato : FT.butter,
+                  marginLeft: i ? -8 : 0, border: `2px solid ${FT.primaryInk}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontFamily: FT.display, fontWeight: 500, fontSize: 14, color: FT.primaryInk,
+                }}>{item.name?.[0]?.toUpperCase()}</div>
               ))}
-            </div>
-          </div>
-
-          {/* ── BROWSE ─────────────────────────────────────────── */}
-          <div className="px-5 mb-5">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[10px] text-white/20 font-black uppercase tracking-[0.18em]">Browse</p>
-              <button
-                onClick={() => navigate('/category/all')}
-                className="flex items-center gap-0.5 text-[11px] text-white/20 hover:text-white/40 transition-colors"
-              >
-                <span>{stats.total} items</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+              {expiringItems.length > 4 && (
+                <div style={{ marginLeft: -8, width: 34, height: 34, borderRadius: 999, background: 'rgba(245,241,232,0.12)', border: `2px solid ${FT.primaryInk}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FT.sans, fontSize: 11, fontWeight: 600, color: FT.cream }}>
+                  +{expiringItems.length - 4}
+                </div>
+              )}
+              <div style={{ flex: 1 }}/>
+              <button onClick={() => setShowRecipe(true)} style={{
+                height: 36, padding: '0 14px', borderRadius: 999, background: FT.lime, color: FT.primaryInk,
+                border: 'none', display: 'flex', alignItems: 'center', gap: 6,
+                fontFamily: FT.sans, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              }}>
+                Recipes {Icon.arrow(FT.primaryInk, 2)}
               </button>
             </div>
-
-            {/* All Items wide card */}
-            <button
-              onClick={() => navigate('/category/all')}
-              className="w-full relative rounded-2xl overflow-hidden mb-2.5 group"
-              style={{ height: '72px', boxShadow: '0 4px 16px rgba(0,0,0,0.35)' }}
-            >
-              <img
-                src="https://images.unsplash.com/photo-1601599561213-832382fd07ba?auto=format&fit=crop&w=800&q=90"
-                alt="All"
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/92 via-black/65 to-black/25" />
-              <div className="absolute inset-0 flex items-center justify-between px-4">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: 'rgba(200,245,60,0.12)', border: '1px solid rgba(200,245,60,0.2)' }}
-                  >
-                    <span className="text-[16px] leading-none">🛒</span>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-white/30 mb-0.5">All Items</p>
-                    <p className="text-white font-black text-[22px] leading-none" style={{ letterSpacing: '-0.03em' }}>
-                      {stats.total}
-                    </p>
-                  </div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#c8f53c]/50 group-hover:text-[#c8f53c] transition-colors" />
-              </div>
-            </button>
-
-            {/* Category grid */}
-            <div className="grid grid-cols-3 gap-2">
-              {CATEGORIES.map((cat) => {
-                const count = countByCategory(cat.key);
-                return (
-                  <button
-                    key={cat.key}
-                    onClick={() => navigate(`/category/${cat.key}`)}
-                    className="relative rounded-xl overflow-hidden group"
-                    style={{ aspectRatio: '0.9', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
-                  >
-                    <img
-                      src={cat.image}
-                      alt={cat.label}
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/10" />
-
-                    {count > 0 && (
-                      <div
-                        className="absolute top-2 right-2 min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 text-[9px] font-black"
-                        style={{ backgroundColor: `${cat.color}30`, color: cat.color }}
-                      >
-                        {count}
-                      </div>
-                    )}
-
-                    <div className="absolute bottom-0 left-0 right-0 px-2 pb-2.5 text-center">
-                      <span className="text-[15px] block mb-0.5">{cat.emoji}</span>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-white/65 leading-tight">
-                        {cat.label}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── EXPIRY RING (urgent indicator strip) ───────────── */}
-          {(hasUrgent || hasSoon) && (
-            <div className="px-5 mb-5">
-              <div
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl"
-                style={{
-                  background: '#111111',
-                  border: '1px solid rgba(255,255,255,0.06)',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-                }}
-              >
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: hasUrgent ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)' }}
-                >
-                  <Flame
-                    className="w-4.5 h-4.5"
-                    style={{ color: hasUrgent ? '#ef4444' : '#f59e0b' }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-white text-[13px] font-bold leading-tight">
-                    {hasUrgent ? `${stats.urgent} item${stats.urgent !== 1 ? 's' : ''} expiring urgently` : `${stats.soon} item${stats.soon !== 1 ? 's' : ''} expiring soon`}
-                  </p>
-                  <p className="text-[11px] text-white/30 mt-0.5">
-                    {hasUrgent ? 'Use or freeze today to avoid waste' : 'Plan meals around these items'}
-                  </p>
-                </div>
-                <button
-                  onClick={() => navigate('/category/all')}
-                  className="text-[10px] font-black uppercase tracking-[0.12em] px-3 py-1.5 rounded-lg shrink-0 transition-colors"
-                  style={{
-                    color: hasUrgent ? '#ef4444' : '#f59e0b',
-                    background: hasUrgent ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)',
-                  }}
-                >
-                  View
-                </button>
-              </div>
-            </div>
           )}
-        </>
-      )}
-
-      {/* ── EMPTY STATE ────────────────────────────────────────── */}
-      {!loading && items.length === 0 && (
-        <div className="px-5 flex flex-col items-center justify-center py-20 text-center">
-          <div
-            className="w-20 h-20 rounded-2xl flex items-center justify-center mb-5"
-            style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.07)' }}
-          >
-            <Leaf className="w-8 h-8 text-[#c8f53c]/40" />
-          </div>
-          <p className="text-white font-black text-xl mb-2" style={{ letterSpacing: '-0.02em' }}>
-            Nothing tracked yet
-          </p>
-          <p className="text-white/30 text-sm mb-8 leading-relaxed">
-            Scan a grocery receipt to start<br />tracking your pantry
-          </p>
-          <button
-            onClick={() => navigate('/scan')}
-            className="px-8 py-3.5 bg-[#c8f53c] hover:bg-[#b8e030] text-black rounded-2xl font-black transition-all duration-200"
-            style={{ letterSpacing: '-0.01em', boxShadow: '0 4px 20px rgba(200,245,60,0.35)' }}
-          >
-            Scan Receipt
-          </button>
         </div>
-      )}
+      </div>
 
-      <BottomNav />
+      {/* stats row */}
+      <div style={{ padding: '16px 20px 0', display: 'flex', gap: 10 }}>
+        {[
+          { n: items.length, label: 'Total items', dot: null },
+          { n: soon.length + urgent.length, label: 'Expiring soon', dot: FT.warn },
+          { n: fresh.length, label: 'Fresh', dot: FT.fresh },
+        ].map((s, i) => (
+          <div key={i} style={{ flex: 1, background: FT.paper, border: `1px solid ${FT.ink06}`, borderRadius: 18, padding: '14px 14px 12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {s.dot && <span style={{ width: 7, height: 7, borderRadius: 999, background: s.dot }}/>}
+              <div style={{ fontFamily: FT.sans, fontSize: 11, fontWeight: 600, color: FT.ink70, letterSpacing: 0.2, textTransform: 'uppercase' }}>{s.label}</div>
+            </div>
+            <div style={{ fontFamily: FT.display, fontSize: 32, fontWeight: 400, color: FT.primaryInk, letterSpacing: -1, lineHeight: 1.1, marginTop: 4 }}>{s.n}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* categories */}
+      <div style={{ padding: '24px 24px 12px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontFamily: FT.sans, fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', color: FT.ink50 }}>Shelves</div>
+          <div style={{ fontFamily: FT.display, fontSize: 22, fontWeight: 400, letterSpacing: -0.4, color: FT.primaryInk, marginTop: 2 }}>Browse by category</div>
+        </div>
+      </div>
+
+      <div style={{ padding: '0 20px 24px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+        {CATS.map(c => (
+          <button key={c.key} onClick={() => navigate(`/category/${c.key}`)} style={{
+            background: FT.paper, borderRadius: 18, padding: '14px 12px 12px',
+            border: `1px solid ${FT.ink06}`, position: 'relative', overflow: 'hidden',
+            aspectRatio: '1/1.05', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+            cursor: 'pointer', textAlign: 'left',
+          }}>
+            <div style={{ width: 46, height: 46, borderRadius: 12, background: c.tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {c.glyph(26, FT.primaryInk)}
+            </div>
+            <div>
+              <div style={{ fontFamily: FT.sans, fontSize: 14, fontWeight: 600, color: FT.primaryInk, letterSpacing: -0.1 }}>{c.name}</div>
+              <div style={{ fontFamily: FT.sans, fontSize: 12, color: FT.ink50, marginTop: 2 }}>{catCount(c.key)} items</div>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <TabBar active="home" onScan={() => navigate('/scan')} />
+
+      {showRecipe && <RecipeScreen items={expiringItems} onClose={() => setShowRecipe(false)} />}
+      {showMenu && <MenuScreen isOpen={showMenu} onClose={() => setShowMenu(false)} />}
     </div>
   );
 }

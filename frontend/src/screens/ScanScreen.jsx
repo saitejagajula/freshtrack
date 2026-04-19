@@ -1,137 +1,27 @@
 import { useState, useRef } from 'react';
-import { Camera, ImageIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { Camera as CapCamera } from '@capacitor/camera';
 import { validateImage, extractItems, fileToBase64, checkDuplicate } from '../services/api';
 import RejectPopup from '../components/RejectPopup';
-import BottomNav from '../components/BottomNav';
+import { FT, Icon, TabBar } from '../ds.jsx';
 
-const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=90';
-
-const STATES = {
-  IDLE: 'idle',
-  VALIDATING: 'validating',
-  EXTRACTING: 'extracting',
-  INVALID: 'invalid',
-  DUPLICATE: 'duplicate',
-  ERROR: 'error',
-};
-
-const TIPS = [
-  { emoji: '💡', text: 'Place receipt on a flat surface' },
-  { emoji: '🔦', text: 'Good lighting improves accuracy' },
-  { emoji: '📐', text: 'Keep the full receipt in frame' },
-];
+const STATES = { IDLE: 'idle', VALIDATING: 'validating', EXTRACTING: 'extracting', INVALID: 'invalid', DUPLICATE: 'duplicate', ERROR: 'error' };
 
 export default function ScanScreen() {
   const navigate = useNavigate();
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
-
   const [scanState, setScanState] = useState(STATES.IDLE);
   const [rejectInfo, setRejectInfo] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const processFile = async (file) => {
-    if (!file) return;
-
-    console.log('[Scan] File selected:', { name: file.name, size: file.size, type: file.type });
-
-    try {
-      setScanState(STATES.VALIDATING);
-      const base64 = await fileToBase64(file);
-
-      console.log('[Scan] Base64 header (first 100 chars):', base64.substring(0, 100));
-
-      const validation = await validateImage(base64);
-      console.log('[Scan] /api/validate response:', validation);
-
-      if (!validation.is_bill) {
-        setRejectInfo({
-          reason: validation.reason,
-          suggestion: validation.suggestion,
-          imageType: validation.image_type,
-        });
-        setScanState(STATES.INVALID);
-        return;
-      }
-
-      setScanState(STATES.EXTRACTING);
-      const extraction = await extractItems(base64);
-      console.log('[Scan] /api/extract response:', extraction);
-
-      if (!extraction.valid) {
-        setErrorMessage(extraction.error || 'Could not extract items from this image.');
-        setScanState(STATES.ERROR);
-        return;
-      }
-
-      if (extraction.store_name && extraction.purchase_date && extraction.items?.length) {
-        const itemNames = extraction.items.map((i) => i.name);
-        const { exists } = await checkDuplicate(extraction.store_name, extraction.purchase_date, itemNames);
-        if (exists) {
-          setScanState(STATES.DUPLICATE);
-          return;
-        }
-      }
-
-      navigate('/review', {
-        state: {
-          items: extraction.items,
-          storeName: extraction.store_name,
-          storeType: extraction.store_type,
-          purchaseDate: extraction.purchase_date,
-          batchId: crypto.randomUUID(),
-        },
-      });
-    } catch (err) {
-      console.error('[Scan] Error:', err.message, err.stack);
-      setErrorMessage(err.message || 'Something went wrong. Please try again.');
-      setScanState(STATES.ERROR);
-    }
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) processFile(file);
-    e.target.value = '';
-  };
-
-  // On native Android/iOS: use Capacitor Camera plugin for real camera access.
-  // On web (browser dev): fall back to hidden file input.
-  const handleCameraClick = async () => {
-    if (!Capacitor.isNativePlatform()) {
-      cameraInputRef.current?.click();
-      return;
-    }
-    try {
-      const photo = await CapCamera.getPhoto({
-        quality: 90,
-        allowEditing: false,
-        resultType: 'dataUrl',
-        source: 'camera',
-      });
-      if (photo.dataUrl) {
-        await processBase64(photo.dataUrl);
-      }
-    } catch {
-      // User cancelled or permission denied — do nothing
-    }
-  };
-
-  // Processes a base64 data URL directly (used by native camera path).
   const processBase64 = async (base64) => {
     try {
       setScanState(STATES.VALIDATING);
       const validation = await validateImage(base64);
       if (!validation.is_bill) {
-        setRejectInfo({
-          reason: validation.reason,
-          suggestion: validation.suggestion,
-          imageType: validation.image_type,
-        });
+        setRejectInfo({ reason: validation.reason, suggestion: validation.suggestion, imageType: validation.image_type });
         setScanState(STATES.INVALID);
         return;
       }
@@ -143,208 +33,154 @@ export default function ScanScreen() {
         return;
       }
       if (extraction.store_name && extraction.purchase_date && extraction.items?.length) {
-        const { exists } = await checkDuplicate(extraction.store_name, extraction.purchase_date, extraction.items.map((i) => i.name));
+        const { exists } = await checkDuplicate(extraction.store_name, extraction.purchase_date, extraction.items.map(i => i.name));
         if (exists) { setScanState(STATES.DUPLICATE); return; }
       }
-      navigate('/review', {
-        state: {
-          items: extraction.items,
-          storeName: extraction.store_name,
-          storeType: extraction.store_type,
-          purchaseDate: extraction.purchase_date,
-          batchId: crypto.randomUUID(),
-        },
-      });
+      navigate('/review', { state: { items: extraction.items, storeName: extraction.store_name, storeType: extraction.store_type, purchaseDate: extraction.purchase_date, batchId: crypto.randomUUID() } });
     } catch (err) {
       setErrorMessage(err.message || 'Something went wrong. Please try again.');
       setScanState(STATES.ERROR);
     }
   };
 
-  const handleRetry = () => {
-    setRejectInfo(null);
-    setErrorMessage('');
-    setScanState(STATES.IDLE);
+  const processFile = async (file) => {
+    if (!file) return;
+    const base64 = await fileToBase64(file);
+    await processBase64(base64);
   };
 
+  const handleFileChange = (e) => { const file = e.target.files?.[0]; if (file) processFile(file); e.target.value = ''; };
+
+  const handleCameraClick = async () => {
+    if (!Capacitor.isNativePlatform()) { cameraInputRef.current?.click(); return; }
+    try {
+      const photo = await CapCamera.getPhoto({ quality: 90, allowEditing: false, resultType: 'dataUrl', source: 'camera' });
+      if (photo.dataUrl) await processBase64(photo.dataUrl);
+    } catch { /* cancelled */ }
+  };
+
+  const handleRetry = () => { setRejectInfo(null); setErrorMessage(''); setScanState(STATES.IDLE); };
   const isLoading = scanState === STATES.VALIDATING || scanState === STATES.EXTRACTING;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col">
-      {/* Hidden file inputs */}
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={handleFileChange}
-      />
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
-      />
+    <div style={{ width: '100%', minHeight: '100vh', background: FT.cream, position: 'relative', paddingBottom: 100 }}>
+      <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={handleFileChange}/>
+      <input ref={galleryInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange}/>
 
-      {/* Hero section */}
-      <div className="relative h-[320px] shrink-0">
-        <img
-          src={HERO_IMAGE}
-          alt="Grocery store"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-[#0a0a0a]" />
+      {/* header */}
+      <div style={{ padding: '58px 20px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={() => navigate(-1)} style={{ width: 40, height: 40, borderRadius: 12, background: FT.paper, border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          {Icon.back(FT.primaryInk)}
+        </button>
+        <div style={{ fontFamily: FT.sans, fontSize: 13, fontWeight: 600, color: FT.ink70, letterSpacing: 0.5, textTransform: 'uppercase' }}>New entry</div>
+      </div>
 
-        {/* Header */}
-        <div className="absolute top-0 left-0 right-0 px-5 pt-14">
-          <p className="text-[#c8f53c] text-[11px] font-bold uppercase tracking-widest mb-1">
-            Add Items
-          </p>
-          <h1 className="text-[36px] font-black text-white leading-tight tracking-tight">
-            Scan Your<br />
-            <span className="text-[#c8f53c]">Receipt</span>
-          </h1>
-          <p className="text-white/50 text-sm mt-1.5">
-            AI reads every item instantly
-          </p>
+      {/* hero illustration */}
+      <div style={{ padding: '18px 20px 0' }}>
+        <div style={{ borderRadius: 26, background: FT.primaryInk, position: 'relative', overflow: 'hidden', height: 258, boxShadow: '0 14px 28px rgba(10,31,23,0.18)' }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 10%, rgba(200,230,107,0.18), transparent 45%), radial-gradient(circle at 85% 90%, rgba(200,230,107,0.1), transparent 50%)' }}/>
+
+          {/* receipt */}
+          <div style={{ position: 'absolute', left: '50%', top: 28, transform: 'translateX(-58%) rotate(-6deg)', width: 138, height: 208, background: FT.cream, borderRadius: 4, boxShadow: '0 18px 38px rgba(0,0,0,0.35)', padding: '14px 12px', fontFamily: FT.mono, fontSize: 8.5, color: FT.primaryInk, lineHeight: 1.5 }}>
+            <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 10, letterSpacing: 1 }}>WHOLE HARVEST</div>
+            <div style={{ textAlign: 'center', fontSize: 7, color: FT.ink50 }}>Today</div>
+            <div style={{ borderTop: `1px dashed ${FT.ink30}`, margin: '7px 0' }}/>
+            {['ROMA TOMATO','SOURDOUGH','WHOLE MILK','BABY SPINACH','GREEK YOGURT','BANANAS','CHEDDAR','LEMONS'].map((l, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>{l}</span><span style={{ color: FT.ink50 }}>{(3 + i * 0.7).toFixed(2)}</span>
+              </div>
+            ))}
+            <div style={{ borderTop: `1px dashed ${FT.ink30}`, margin: '7px 0' }}/>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>TOTAL</span><span>38.14</span></div>
+          </div>
+
+          {/* scan line */}
+          {isLoading && <div style={{ position: 'absolute', left: '10%', right: '40%', top: 140, height: 2, background: FT.lime, boxShadow: `0 0 20px ${FT.lime}`, borderRadius: 2, animation: 'scanMove 1.5s ease-in-out infinite' }}/>}
+
+          {/* lime wedge */}
+          <div style={{ position: 'absolute', right: 28, top: 46 }}>
+            <svg width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill={FT.lime}/><circle cx="36" cy="36" r="22" fill={FT.paper} opacity=".3"/><g stroke={FT.primaryInk} strokeWidth="1.5" opacity=".4"><line x1="36" y1="16" x2="36" y2="56"/><line x1="16" y1="36" x2="56" y2="36"/></g><circle cx="36" cy="36" r="30" fill="none" stroke={FT.primaryInk} strokeWidth="1.5" opacity=".5"/></svg>
+          </div>
+
+          {/* AI ribbon */}
+          <div style={{ position: 'absolute', left: 20, top: 20, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: 'rgba(200,230,107,0.16)', fontFamily: FT.sans, fontSize: 11, fontWeight: 600, color: FT.lime, letterSpacing: 0.3 }}>
+            {Icon.sparkle(FT.lime, 1.7)} AI RECEIPT READ
+          </div>
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="flex-1 px-5 -mt-4">
-        {scanState === STATES.DUPLICATE ? (
-          <div className="flex flex-col items-center text-center py-10">
-            <div className="w-20 h-20 rounded-2xl bg-[#c8f53c]/10 border border-[#c8f53c]/30 flex items-center justify-center mb-5">
-              <span className="text-4xl">🧾</span>
+      {scanState === STATES.DUPLICATE ? (
+        <div style={{ padding: '32px 24px', textAlign: 'center' }}>
+          <div style={{ fontFamily: FT.display, fontSize: 28, color: FT.primaryInk, letterSpacing: -0.6, marginBottom: 8 }}>Already scanned</div>
+          <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70, marginBottom: 24 }}>This receipt has already been added to your pantry.</div>
+          <button onClick={() => navigate('/dashboard')} style={{ width: '100%', height: 56, borderRadius: 16, background: FT.primaryInk, color: FT.cream, border: 'none', fontFamily: FT.sans, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Go to Dashboard</button>
+          <button onClick={handleRetry} style={{ width: '100%', marginTop: 10, height: 48, borderRadius: 14, background: 'transparent', color: FT.ink70, border: `1px solid ${FT.ink12}`, fontFamily: FT.sans, fontSize: 15, fontWeight: 500, cursor: 'pointer' }}>Scan Another</button>
+        </div>
+      ) : scanState === STATES.ERROR ? (
+        <div style={{ padding: '32px 24px', textAlign: 'center' }}>
+          <div style={{ fontFamily: FT.display, fontSize: 28, color: FT.primaryInk, letterSpacing: -0.6, marginBottom: 8 }}>Something went wrong</div>
+          <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70, marginBottom: 24 }}>{errorMessage}</div>
+          <button onClick={handleRetry} style={{ width: '100%', height: 56, borderRadius: 16, background: FT.primaryInk, color: FT.cream, border: 'none', fontFamily: FT.sans, fontSize: 16, fontWeight: 600, cursor: 'pointer' }}>Try Again</button>
+        </div>
+      ) : isLoading ? (
+        <div style={{ padding: '32px 24px', textAlign: 'center' }}>
+          <div style={{ fontFamily: FT.display, fontSize: 28, color: FT.primaryInk, letterSpacing: -0.6, marginBottom: 8 }}>
+            {scanState === STATES.VALIDATING ? 'Checking image…' : 'Extracting items…'}
+          </div>
+          <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70 }}>
+            {scanState === STATES.VALIDATING ? 'Verifying this is a grocery bill' : 'Reading all items from your receipt'}
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* title */}
+          <div style={{ padding: '22px 24px 0' }}>
+            <div style={{ fontFamily: FT.display, fontSize: 34, lineHeight: 1, letterSpacing: -1, color: FT.primaryInk, fontWeight: 400 }}>
+              Scan your <span style={{ fontStyle: 'italic', fontWeight: 300 }}>receipt</span>
             </div>
-            <p className="text-white font-black text-xl mb-2">Already scanned</p>
-            <p className="text-[#6b7280] text-sm mb-8">
-              This receipt has already been added to your pantry.
-            </p>
-            <div className="flex flex-col gap-3 w-full max-w-[260px]">
-              <button
-                onClick={() => navigate('/dashboard')}
-                className="px-6 py-3.5 bg-[#c8f53c] hover:bg-[#b8e030] text-black rounded-xl font-black transition-all duration-200"
-              >
-                Go to Dashboard
-              </button>
-              <button
-                onClick={handleRetry}
-                className="px-6 py-3.5 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 text-white/60 rounded-xl font-semibold transition-all duration-200"
-              >
-                Scan Another
-              </button>
+            <div style={{ fontFamily: FT.sans, fontSize: 14.5, lineHeight: 1.45, color: FT.ink70, marginTop: 6 }}>
+              We'll read every item and predict its shelf life — usually in under four seconds.
             </div>
           </div>
-        ) : scanState === STATES.ERROR ? (
-          <div className="flex flex-col items-center text-center py-10">
-            <div className="w-20 h-20 rounded-2xl bg-[#ef4444]/10 border border-[#ef4444]/30 flex items-center justify-center mb-5">
-              <span className="text-4xl">⚠️</span>
-            </div>
-            <p className="text-white font-black text-xl mb-2">Something went wrong</p>
-            <p className="text-[#6b7280] text-sm mb-8">{errorMessage}</p>
-            <button
-              onClick={handleRetry}
-              className="px-6 py-3.5 bg-[#c8f53c] hover:bg-[#b8e030] text-black rounded-xl font-black transition-all duration-200"
-            >
-              Try Again
+
+          {/* action buttons */}
+          <div style={{ padding: '20px 20px 0', display: 'flex', gap: 10 }}>
+            <button onClick={handleCameraClick} style={{ flex: 1, height: 64, borderRadius: 18, background: FT.primaryInk, color: FT.cream, border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontFamily: FT.sans, fontWeight: 600, boxShadow: '0 12px 22px rgba(10,31,23,0.22)', cursor: 'pointer' }}>
+              <div style={{ color: FT.lime }}>{Icon.camera(FT.lime, 1.9)}</div>
+              <span style={{ fontSize: 14 }}>Use camera</span>
+            </button>
+            <button onClick={() => galleryInputRef.current?.click()} style={{ flex: 1, height: 64, borderRadius: 18, background: FT.paper, color: FT.primaryInk, border: `1px solid ${FT.ink12}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontFamily: FT.sans, fontWeight: 600, cursor: 'pointer' }}>
+              {Icon.gallery(FT.primaryInk, 1.9)}
+              <span style={{ fontSize: 14 }}>From gallery</span>
             </button>
           </div>
-        ) : isLoading ? (
-          <div className="flex flex-col items-center text-center py-10">
-            {/* Loading with food image */}
-            <div className="relative w-24 h-24 rounded-2xl overflow-hidden mb-5">
-              <img
-                src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80"
-                alt="scanning"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-[#c8f53c] border-t-transparent rounded-full animate-spin" />
+
+          {/* tips */}
+          <div style={{ padding: '18px 20px 0' }}>
+            <div style={{ background: FT.creamDeep, borderRadius: 20, padding: '16px 18px 18px', border: `1px solid ${FT.ink06}` }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 28, height: 28, borderRadius: 9, background: FT.lime, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{Icon.sparkle(FT.primaryInk, 1.6)}</div>
+                <div style={{ fontFamily: FT.display, fontSize: 17, fontWeight: 500, color: FT.primaryInk, letterSpacing: -0.2 }}>For the sharpest read</div>
               </div>
-            </div>
-            <p className="text-white font-black text-xl mb-2">
-              {scanState === STATES.VALIDATING ? 'Checking image...' : 'Extracting items...'}
-            </p>
-            <p className="text-[#6b7280] text-sm">
-              {scanState === STATES.VALIDATING
-                ? 'Verifying this is a grocery bill'
-                : 'Reading all items from your receipt'}
-            </p>
-          </div>
-        ) : (
-          <>
-            {/* Action Buttons */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <button
-                onClick={handleCameraClick}
-                className="relative overflow-hidden rounded-2xl h-[140px] group"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=400&q=80"
-                  alt="camera"
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                  <div className="w-12 h-12 rounded-full bg-[#c8f53c] flex items-center justify-center shadow-[0_0_20px_rgba(200,245,60,0.5)]">
-                    <Camera className="w-6 h-6 text-black" />
-                  </div>
-                  <span className="text-white font-black text-sm">Camera</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => galleryInputRef.current?.click()}
-                className="relative overflow-hidden rounded-2xl h-[140px] group"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=400&q=80"
-                  alt="gallery"
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                  <div className="w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm border border-white/30 flex items-center justify-center">
-                    <ImageIcon className="w-6 h-6 text-white" />
-                  </div>
-                  <span className="text-white font-black text-sm">Gallery</span>
-                </div>
-              </button>
-            </div>
-
-            {/* Tips */}
-            <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-4 border border-white/8">
-              <p className="text-[11px] text-white/30 font-bold uppercase tracking-widest mb-3">
-                Tips for best results
-              </p>
-              <div className="space-y-2">
-                {TIPS.map((tip, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className="text-base">{tip.emoji}</span>
-                    <p className="text-[#a3a3a3] text-sm">{tip.text}</p>
+              <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 9 }}>
+                {['Flatten the receipt on a dark surface.', 'Keep all four corners in the frame.', 'Soft, even light — avoid harsh glare.'].map((t, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                    <div style={{ width: 18, height: 18, borderRadius: 999, background: FT.primaryInk, color: FT.lime, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1, fontFamily: FT.sans, fontSize: 10, fontWeight: 700 }}>{i + 1}</div>
+                    <div style={{ fontFamily: FT.sans, fontSize: 13.5, lineHeight: 1.4, color: FT.ink }}>{t}</div>
                   </div>
                 ))}
               </div>
             </div>
-          </>
-        )}
-      </div>
-
-      {/* Reject Popup */}
-      {scanState === STATES.INVALID && rejectInfo && (
-        <RejectPopup
-          reason={rejectInfo.reason}
-          suggestion={rejectInfo.suggestion}
-          imageType={rejectInfo.imageType}
-          onClose={handleRetry}
-          onRetry={handleRetry}
-        />
+          </div>
+        </>
       )}
 
-      <BottomNav />
+      {scanState === STATES.INVALID && rejectInfo && (
+        <RejectPopup reason={rejectInfo.reason} suggestion={rejectInfo.suggestion} imageType={rejectInfo.imageType} onClose={handleRetry} onRetry={handleRetry}/>
+      )}
+
+      <TabBar active="scan" onScan={handleCameraClick}/>
+      <style>{`@keyframes scanMove { 0%,100%{top:100px} 50%{top:180px} }`}</style>
     </div>
   );
 }
