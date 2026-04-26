@@ -1,0 +1,41 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Claude Code internals
+.claude/
+.playwright-mcp/
+
+# Design scratch files
+claudedesign/
+"freshtrack (1)"/
+linear.app/
+spotify/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+dist/
+*.local
+
+# Env files
+.env
+.env.*
+!.env.example
+!.env.production
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
