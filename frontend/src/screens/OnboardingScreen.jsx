@@ -1,46 +1,31 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Camera, Zap, Bell, Leaf } from 'lucide-react';
-
-const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=900&q=90';
-
-const BENTO = [
-  {
-    title: 'List of greens',
-    desc: 'Spinach, zucchini, brussels sprouts, peas...',
-    image:
-      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=90',
-  },
-  {
-    title: 'Your last recipe',
-    desc: 'Asparagus, broccoli, green beans, cucum...',
-    image:
-      'https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=600&q=90',
-  },
-];
+import { FT, Icon, Logo } from '../ds.jsx';
 
 const steps = [
   {
     num: '01',
-    Icon: Camera,
-    label: 'Scan your receipt',
+    icon: Icon.camera,
+    label: 'Snap a receipt',
     sub: 'Point your camera at any grocery receipt',
-    color: '#c8f53c',
+    tint: '#E9EFDA',
+    dot: FT.fresh,
   },
   {
     num: '02',
-    Icon: Zap,
+    icon: Icon.sparkle,
     label: 'AI reads every item',
     sub: 'Category, expiry & shelf life — instantly',
-    color: '#60a5fa',
+    tint: '#F0EADB',
+    dot: FT.butter,
   },
   {
     num: '03',
-    Icon: Bell,
-    label: 'Get alerts before expiry',
-    sub: 'Never waste food or miss a use-by date',
-    color: '#f59e0b',
+    icon: Icon.bell,
+    label: 'Know what to use',
+    sub: 'Freshness dashboard & recipe ideas before things expire',
+    tint: '#F1DCD4',
+    dot: FT.tomato,
   },
 ];
 
@@ -54,135 +39,118 @@ export default function OnboardingScreen() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col overflow-hidden">
-      {/* Hero Image */}
-      <div className="relative h-[400px] shrink-0">
-        <img
-          src={HERO_IMAGE}
-          alt="Fresh vegetables"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-[#0a0a0a]" />
+    <div style={{ width: '100%', minHeight: '100vh', background: FT.cream, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
 
-        {/* Top bar */}
-        <div className="absolute top-0 left-0 right-0 px-5 pt-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-[#c8f53c] rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(200,245,60,0.4)]">
-              <Leaf className="w-5 h-5 text-black" strokeWidth={2.5} />
+      {/* ambient background blobs */}
+      <div style={{ position: 'absolute', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: FT.lime, opacity: 0.18, pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: 60, right: -40, width: 160, height: 160, borderRadius: '50%', background: FT.butter, opacity: 0.22, pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: 180, left: -60, width: 200, height: 200, borderRadius: '50%', background: FT.tomato, opacity: 0.08, pointerEvents: 'none' }} />
+
+      {/* top bar */}
+      <div style={{ padding: '62px 24px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', zIndex: 2 }}>
+        <Logo size={42} />
+        <button
+          onClick={() => navigate('/login')}
+          style={{
+            height: 36, padding: '0 16px', borderRadius: 999,
+            border: `1.5px solid ${FT.ink12}`, background: FT.paper,
+            fontFamily: FT.sans, fontSize: 13, fontWeight: 600,
+            color: FT.primaryInk, cursor: 'pointer',
+          }}
+        >
+          Sign in
+        </button>
+      </div>
+
+      {/* headline */}
+      <div style={{ padding: '36px 24px 0', position: 'relative', zIndex: 2 }}>
+        <div style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 999, background: `${FT.primary}14`, marginBottom: 16 }}>
+          <span style={{ fontFamily: FT.sans, fontSize: 11, fontWeight: 700, color: FT.primary, letterSpacing: 1.2, textTransform: 'uppercase' }}>
+            AI Pantry Tracker
+          </span>
+        </div>
+        <div style={{ fontFamily: FT.display, fontSize: 46, lineHeight: 0.96, letterSpacing: -1.4, color: FT.primaryInk, fontWeight: 400 }}>
+          Never waste<br />
+          <span style={{ fontStyle: 'italic', fontWeight: 300 }}>a good </span>
+          <span style={{ position: 'relative', fontStyle: 'italic', fontWeight: 300 }}>
+            tomato
+            <span style={{ position: 'absolute', bottom: 3, left: 0, right: 0, height: 9, background: FT.tomato, opacity: 0.3, borderRadius: 3, zIndex: -1 }} />
+          </span>
+          <span style={{ fontStyle: 'italic', fontWeight: 300 }}> again.</span>
+        </div>
+        <div style={{ marginTop: 16, fontFamily: FT.sans, fontSize: 15, lineHeight: 1.5, color: FT.ink70, maxWidth: 290 }}>
+          Scan a receipt. We track every expiry, quietly.
+        </div>
+      </div>
+
+      {/* steps */}
+      <div
+        style={{
+          padding: '36px 24px 0',
+          display: 'flex', flexDirection: 'column', gap: 12,
+          position: 'relative', zIndex: 2,
+          opacity: mounted ? 1 : 0,
+          transform: mounted ? 'translateY(0)' : 'translateY(12px)',
+          transition: 'opacity 0.4s ease, transform 0.4s ease',
+        }}
+      >
+        {steps.map((step, i) => (
+          <div key={i} style={{
+            display: 'flex', alignItems: 'center', gap: 16,
+            padding: '16px 18px', borderRadius: 18,
+            background: step.tint,
+            border: `1px solid ${FT.ink06}`,
+          }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: 14, flexShrink: 0,
+              background: FT.paper, border: `1px solid ${FT.ink12}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              {step.icon(FT.primaryInk, 1.7)}
             </div>
-            <span className="text-white font-black text-xl tracking-tight">FreshTrack</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                <span style={{ fontFamily: FT.sans, fontSize: 10, fontWeight: 800, color: step.dot, letterSpacing: 1.5 }}>{step.num}</span>
+                <span style={{ fontFamily: FT.sans, fontSize: 14, fontWeight: 700, color: FT.primaryInk, letterSpacing: -0.2 }}>{step.label}</span>
+              </div>
+              <div style={{ fontFamily: FT.sans, fontSize: 12.5, color: FT.ink50, lineHeight: 1.4 }}>{step.sub}</div>
+            </div>
           </div>
-          <button
-            onClick={() => navigate('/login')}
-            className="px-4 py-1.5 rounded-full border border-white/25 bg-white/10 backdrop-blur-md text-white text-sm font-medium"
-          >
-            Sign in
-          </button>
-        </div>
-
-        {/* Hero text */}
-        <div className="absolute bottom-10 left-5 right-5">
-          <p className="text-[#c8f53c] text-[11px] font-bold uppercase tracking-widest mb-2">
-            Smart Pantry Tracker
-          </p>
-          <h1 className="text-[42px] font-black text-white leading-[1.05] tracking-tight">
-            Shop Smart,<br />
-            Eat <span className="text-[#c8f53c]">Fresh</span>
-          </h1>
-          <p className="text-white/50 text-sm mt-2 leading-relaxed">
-            AI-powered grocery tracking that tells<br />you exactly what to use and when.
-          </p>
-        </div>
-      </div>
-
-      {/* Bento Cards */}
-      <div
-        className={`px-5 mb-6 -mt-1 transition-all duration-500 ${
-          mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-        }`}
-      >
-        <div className="grid grid-cols-2 gap-3">
-          {BENTO.map((card, i) => (
-            <div key={i} className="relative rounded-2xl overflow-hidden h-[140px]">
-              <img
-                src={card.image}
-                alt={card.title}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-              <div className="absolute bottom-0 left-0 p-3">
-                <p className="text-white font-bold text-sm leading-tight">{card.title}</p>
-                <p className="text-white/50 text-[11px] mt-0.5 leading-tight">{card.desc}</p>
-                <p className="text-[#c8f53c] text-[11px] font-bold mt-1.5 tracking-wide">MORE →</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* How it works — premium stepper */}
-      <div
-        className={`px-5 mb-6 transition-all duration-500 delay-100 ${
-          mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-        }`}
-      >
-        <p className="text-[11px] text-white/25 font-bold uppercase tracking-widest mb-4">
-          How it works
-        </p>
-
-        <div className="space-y-0">
-          {steps.map((step, i) => (
-            <div key={i} className="flex gap-4">
-              {/* Icon column with connector line */}
-              <div className="flex flex-col items-center">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
-                  style={{
-                    backgroundColor: `${step.color}12`,
-                    borderColor: `${step.color}30`,
-                  }}
-                >
-                  <step.Icon className="w-4.5 h-4.5" style={{ color: step.color }} strokeWidth={2} />
-                </div>
-                {i < steps.length - 1 && (
-                  <div className="w-px flex-1 bg-white/8 my-1" style={{ minHeight: '20px' }} />
-                )}
-              </div>
-
-              {/* Text */}
-              <div className="pb-5 pt-1.5">
-                <span
-                  className="text-[10px] font-black tracking-widest block mb-0.5"
-                  style={{ color: step.color }}
-                >
-                  {step.num}
-                </span>
-                <p className="text-[14px] font-bold text-white leading-snug">{step.label}</p>
-                <p className="text-[12px] text-white/35 mt-0.5 leading-relaxed">{step.sub}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
 
       {/* CTA */}
-      <div
-        className={`mt-auto px-5 pb-10 space-y-3 transition-all duration-500 delay-200 ${
-          mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-        }`}
-      >
+      <div style={{
+        marginTop: 'auto', padding: '32px 24px 48px',
+        display: 'flex', flexDirection: 'column', gap: 10,
+        position: 'relative', zIndex: 2,
+        opacity: mounted ? 1 : 0,
+        transform: mounted ? 'translateY(0)' : 'translateY(12px)',
+        transition: 'opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s',
+      }}>
         <button
           onClick={() => navigate('/signup')}
-          className="w-full h-14 bg-[#c8f53c] hover:bg-[#b8e030] text-black font-black text-base rounded-2xl transition-all duration-200 shadow-[0_0_30px_rgba(200,245,60,0.35)]"
+          style={{
+            height: 58, borderRadius: 16, background: FT.primaryInk, color: FT.cream,
+            border: 'none', fontFamily: FT.sans, fontSize: 16, fontWeight: 700,
+            letterSpacing: -0.2, cursor: 'pointer',
+            boxShadow: '0 10px 28px rgba(10,31,23,0.22)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          }}
         >
-          Get Started — It&apos;s Free
+          Get Started — It's Free
+          <span style={{ color: FT.lime }}>{Icon.arrow(FT.lime, 2)}</span>
         </button>
         <button
           onClick={() => navigate('/login')}
-          className="w-full h-12 bg-white/5 hover:bg-white/8 backdrop-blur-sm border border-white/10 text-white/60 hover:text-white font-medium text-sm rounded-2xl transition-all duration-200"
+          style={{
+            height: 48, borderRadius: 14, background: 'transparent',
+            border: `1.5px solid ${FT.ink12}`, fontFamily: FT.sans,
+            fontSize: 14, fontWeight: 500, color: FT.ink70, cursor: 'pointer',
+          }}
         >
           Already have an account?{' '}
-          <span className="text-[#c8f53c] font-bold">Sign in</span>
+          <span style={{ color: FT.primaryInk, fontWeight: 700 }}>Sign in</span>
         </button>
       </div>
     </div>

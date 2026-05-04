@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, ChefHat, Clock, Users, AlertTriangle } from 'lucide-react';
+import { FT, Icon } from '../ds.jsx';
 import { generateRecipe } from '../services/api';
 
 export default function RecipeScreen({ items, onClose }) {
@@ -8,11 +8,7 @@ export default function RecipeScreen({ items, onClose }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const apiItems = items.map((item) => ({
-      name: item.name,
-      days_left: item.days_left,
-    }));
-
+    const apiItems = items.map((item) => ({ name: item.name, days_left: item.days_left }));
     generateRecipe(apiItems)
       .then(setRecipe)
       .catch((err) => setError(err.message))
@@ -20,86 +16,86 @@ export default function RecipeScreen({ items, onClose }) {
   }, [items]);
 
   return (
-    <div className="fixed inset-0 bg-[#0a0a0a] z-50 flex flex-col overflow-y-auto">
-      {/* Header */}
-      <header className="sticky top-0 bg-[#0a0a0a]/95 backdrop-blur-sm border-b border-[#222222] px-5 pt-14 pb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <ChefHat className="w-5 h-5 text-[#22c55e]" />
-          <h1 className="text-lg font-bold text-white">Recipe Suggestion</h1>
-        </div>
-        <button
-          onClick={onClose}
-          className="p-2 text-[#737373] hover:text-white transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </header>
+    <div style={{ position: 'fixed', inset: 0, background: FT.cream, zIndex: 50, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
 
-      <div className="flex-1 px-5 py-6">
+      {/* header */}
+      <div style={{ position: 'sticky', top: 0, background: `${FT.cream}f2`, backdropFilter: 'blur(12px)', borderBottom: `1px solid ${FT.ink12}`, padding: '56px 20px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 11, background: FT.creamDeep, border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 2v6a4 4 0 004 4h0a4 4 0 004-4V2M3 10h18M7 22h10" stroke={FT.primaryInk} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </div>
+          <div style={{ fontFamily: FT.display, fontSize: 22, fontWeight: 400, letterSpacing: -0.4, color: FT.primaryInk }}>Recipe Suggestion</div>
+        </div>
+        <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 11, background: FT.paper, border: `1px solid ${FT.ink12}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          {Icon.close(FT.ink70, 2)}
+        </button>
+      </div>
+
+      <div style={{ flex: 1, padding: '24px 20px 40px' }}>
+
         {loading && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-12 h-12 border-2 border-[#22c55e] border-t-transparent rounded-full animate-spin mb-4" />
-            <p className="text-[#6b7280] text-sm">Generating recipe...</p>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingTop: 80, gap: 16 }}>
+            <div style={{ width: 48, height: 48, border: `2.5px solid ${FT.primaryInk}`, borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+            <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70 }}>Generating recipe…</div>
+            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
           </div>
         )}
 
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 bg-[#ef4444]/20 rounded-full flex items-center justify-center mb-4">
-              <AlertTriangle className="w-8 h-8 text-[#ef4444]" />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 80, textAlign: 'center', gap: 12 }}>
+            <div style={{ width: 64, height: 64, borderRadius: 20, background: `${FT.tomato}14`, border: `1px solid ${FT.tomato}30`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 9v5M12 17h.01" stroke={FT.tomato} strokeWidth="2" strokeLinecap="round"/><path d="M10.3 4.4L2.7 17.5A2 2 0 004.4 20.5h15.2a2 2 0 001.7-3L13.7 4.4a2 2 0 00-3.4 0z" stroke={FT.tomato} strokeWidth="1.7" strokeLinejoin="round"/></svg>
             </div>
-            <p className="text-white font-medium mb-2">Could not generate recipe</p>
-            <p className="text-[#6b7280] text-sm">{error}</p>
+            <div style={{ fontFamily: FT.sans, fontSize: 15, fontWeight: 600, color: FT.primaryInk }}>Could not generate recipe</div>
+            <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70 }}>{error}</div>
           </div>
         )}
 
         {recipe && (
-          <div>
-            {/* Title */}
-            <h2 className="text-2xl font-bold text-white mb-2">{recipe.title}</h2>
-            <p className="text-[#9ca3af] text-sm mb-4">{recipe.description}</p>
-
-            {/* Meta */}
-            <div className="flex gap-4 mb-6">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {/* title */}
+            <div>
+              <div style={{ fontFamily: FT.display, fontSize: 30, fontWeight: 400, letterSpacing: -0.8, color: FT.primaryInk, lineHeight: 1.1 }}>{recipe.title}</div>
+              {recipe.description && (
+                <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink70, lineHeight: 1.5, marginTop: 8 }}>{recipe.description}</div>
+              )}
               {recipe.servings && (
-                <div className="flex items-center gap-1.5 text-[#6b7280] text-sm">
-                  <Users className="w-4 h-4" />
-                  <span>{recipe.servings} servings</span>
+                <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 999, background: FT.paper, border: `1px solid ${FT.ink12}`, fontFamily: FT.sans, fontSize: 13, color: FT.ink70 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke={FT.ink50} strokeWidth="1.7" strokeLinecap="round"/><circle cx="9" cy="7" r="4" stroke={FT.ink50} strokeWidth="1.7"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke={FT.ink50} strokeWidth="1.7" strokeLinecap="round"/></svg>
+                  {recipe.servings} servings
                 </div>
               )}
             </div>
 
-            {/* Ingredients */}
-            <div className="bg-[#111111] border border-[#222222] rounded-2xl p-4 mb-4">
-              <h3 className="text-sm font-semibold text-white mb-3">Ingredients</h3>
-              <ul className="space-y-2">
+            {/* ingredients */}
+            <div style={{ background: FT.paper, borderRadius: 20, padding: '18px 18px 16px', border: `1px solid ${FT.ink06}` }}>
+              <div style={{ fontFamily: FT.sans, fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: FT.ink50, marginBottom: 12 }}>Ingredients</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {recipe.ingredients?.map((ingredient, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-[#9ca3af]">
-                    <span className="text-[#22c55e] mt-0.5">•</span>
-                    <span>{ingredient}</span>
-                  </li>
+                  <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                    <div style={{ width: 6, height: 6, borderRadius: 999, background: FT.fresh, flexShrink: 0, marginTop: 6 }} />
+                    <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink, lineHeight: 1.4 }}>{ingredient}</div>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
 
-            {/* Steps */}
-            <div className="bg-[#111111] border border-[#222222] rounded-2xl p-4">
-              <h3 className="text-sm font-semibold text-white mb-3">Instructions</h3>
-              <div className="space-y-4">
+            {/* steps */}
+            <div style={{ background: FT.paper, borderRadius: 20, padding: '18px 18px 16px', border: `1px solid ${FT.ink06}` }}>
+              <div style={{ fontFamily: FT.sans, fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', color: FT.ink50, marginBottom: 14 }}>Instructions</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {recipe.steps?.map((step) => (
-                  <div key={step.step_number} className="flex gap-3">
-                    <div className="w-6 h-6 bg-[#22c55e]/20 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                      <span className="text-xs font-bold text-[#22c55e]">{step.step_number}</span>
+                  <div key={step.step_number} style={{ display: 'flex', gap: 14 }}>
+                    <div style={{ width: 26, height: 26, borderRadius: 999, background: FT.primaryInk, color: FT.lime, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontFamily: FT.sans, fontSize: 11, fontWeight: 700 }}>
+                      {step.step_number}
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm text-[#e5e7eb]">{step.instruction}</p>
+                    <div style={{ flex: 1, paddingTop: 3 }}>
+                      <div style={{ fontFamily: FT.sans, fontSize: 14, color: FT.ink, lineHeight: 1.5 }}>{step.instruction}</div>
                       {step.timer_seconds > 0 && (
-                        <div className="flex items-center gap-1 mt-1.5">
-                          <Clock className="w-3 h-3 text-[#f59e0b]" />
-                          <span className="text-xs text-[#f59e0b]">
-                            {step.timer_seconds >= 60
-                              ? `${Math.round(step.timer_seconds / 60)} min`
-                              : `${step.timer_seconds} sec`}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 6 }}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke={FT.warn} strokeWidth="2"/><path d="M12 7v5l3 3" stroke={FT.warn} strokeWidth="2" strokeLinecap="round"/></svg>
+                          <span style={{ fontFamily: FT.sans, fontSize: 12, color: FT.warn, fontWeight: 600 }}>
+                            {step.timer_seconds >= 60 ? `${Math.round(step.timer_seconds / 60)} min` : `${step.timer_seconds} sec`}
                           </span>
                         </div>
                       )}
